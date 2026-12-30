@@ -1,36 +1,60 @@
+<div id="auth-box">
+  <input id="login-id" type="text" placeholder="ユーザーID" autocomplete="username" />
+  <input id="password" type="password" placeholder="パスワード" autocomplete="current-password" />
+  <button id="login-btn" type="button">ログイン</button>
+</div>
 
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>私のホームページ</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #f0f4f8;
-      text-align: center;
-      padding: 50px 20px;
+<div id="mypage-box" style="display:none;">
+  <p>ログイン中：<span id="user-id"></span></p>
+  <button id="logout-btn" type="button">ログアウト</button>
+  <!-- ここにMYページの中身を配置 -->
+</div>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+  const SUPABASE_URL = 'https://twecgiiegmedyqsselfs.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_DLOnyroYyUyt-SkmvSWDhQ_LmOOZfOa';
+  const DOMAIN = 'example.local'; // 追加時に使ったドメインと合わせる
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const idToEmail = (id) => `${id.trim().toLowerCase()}@${DOMAIN}`;
+  const emailToId = (email) => (email ? email.split('@')[0] : '');
+
+  const authBox = document.getElementById('auth-box');
+  const mypageBox = document.getElementById('mypage-box');
+  const userIdEl = document.getElementById('user-id');
+
+  const syncUI = (session) => {
+    const loggedIn = Boolean(session?.user);
+    authBox.style.display = loggedIn ? 'none' : 'block';
+    mypageBox.style.display = loggedIn ? 'block' : 'none';
+    userIdEl.textContent = loggedIn ? emailToId(session.user.email) : '';
+  };
+
+  document.getElementById('login-btn').addEventListener('click', async () => {
+    const loginId = document.getElementById('login-id').value;
+    const password = document.getElementById('password').value;
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: idToEmail(loginId),
+      password,
+    });
+
+    if (error) {
+      alert(`ログイン失敗: ${error.message}`);
     }
-    .profile {
-      background: white;
-      max-width: 500px;
-      margin: auto;
-      padding: 30px;
-      border-radius: 15px;
-    }
-    h1 {
-      color: #2563eb;
-    }
-  </style>
-</head>
-<body>
-  <div class="profile">
-    <h1>こんにちは！</h1>
-    <h2>私のホームページ</h2>
-    <p>ホームページをご覧いただきありがとうございます。</p>
-    <h3>私の趣味</h3>
-    <p>旅行・写真・パソコン</p>
-  </div>
-</body>
-</html>
+  });
+
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+  });
+
+  const { data } = await supabase.auth.getSession();
+  syncUI(data.session);
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    syncUI(session);
+  });
+</script>
