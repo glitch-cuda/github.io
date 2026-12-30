@@ -37,10 +37,10 @@
     const loginId = document.getElementById('login-id').value;
     const password = document.getElementById('password').value;
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: idToEmail(loginId),
-      password,
-    });
+const { error } = await supabase.auth.signInWithPassword({
+  email: 'test01@example.local',
+  password,
+});
 
     if (error) {
       alert(`ログイン失敗: ${error.message}`);
